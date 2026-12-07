@@ -10,9 +10,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 @php
+    // ---- Menu untuk pengguna biasa ----
     $userGroups = [
         'Utama' => [
-            ['admin.dashboard', 'admin.dashboard', 'Ringkasan', 'M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25'],
             ['dashboard', 'dashboard', 'Dashboard', 'M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25'],
             ['transactions.index', 'transactions.*', 'Transaksi', 'M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5'],
             ['categories.index', 'categories.*', 'Kategori', 'M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3zM6 6h.008v.008H6V6z'],
@@ -28,19 +28,23 @@
         ],
     ];
 
+    // ---- Menu untuk admin ----
+    $adminGroups = [
+        'Admin' => [
+            ['admin.dashboard', 'admin.dashboard', 'Ringkasan', 'M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25'],
+            ['admin.users.index', 'admin.users.*', 'Pengguna', 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z'],
+            ['admin.payments.index', 'admin.payments.*', 'Pembayaran', 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z'],
+        ],
+    ];
+
     $user    = auth()->user();
     $isAdmin = $user->isAdmin();
 
-    $groups = $userGroups;
-    if ($isAdmin) {
-        // Admin hanya melihat menu Pengguna & Pembayaran
-        $groups = [
-            'Admin' => [
-                ['admin.users.index', 'admin.users.*', 'Pengguna', 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z'],
-                ['admin.payments.index', 'admin.payments.*', 'Pembayaran', 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z'],
-            ],
-        ];
-    }
+    // Admin hanya melihat menu Ringkasan, Pengguna & Pembayaran
+    $groups = $isAdmin ? $adminGroups : $userGroups;
+
+    // Ambil ikon berdasarkan nama route (tidak bergantung urutan menu)
+    $iconOf = fn ($r) => collect($userGroups + $adminGroups)->flatten(1)->firstWhere(0, $r)[3] ?? '';
 
     $initials = collect(explode(' ', trim($user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
     $plus = 'M12 4.5v15m7.5-7.5h-15';
@@ -125,12 +129,14 @@
                     <p class="truncate text-xs text-slate-400">{{ $user->email }}</p>
                 </div>
             </div>
-            <!-- <div class="mt-1 grid grid-cols-2 gap-1 text-sm">
+            {{-- Tombol Profil & Keluar di sidebar dinonaktifkan; tersedia di dropdown akun pojok kanan atas.
+            <div class="mt-1 grid grid-cols-2 gap-1 text-sm">
                 <a href="{{ route('profile.edit') }}" class="rounded-lg px-3 py-2 text-center text-slate-300 hover:bg-white/5 hover:text-white">Profil</a>
                 <form method="POST" action="{{ route('logout') }}">@csrf
                     <button class="w-full rounded-lg px-3 py-2 text-slate-300 hover:bg-rose-500/10 hover:text-rose-300">Keluar</button>
                 </form>
-            </div> -->
+            </div>
+            --}}
         </div>
     </aside>
 
@@ -195,20 +201,21 @@
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         @php
             $tab = fn ($route, $match, $label, $icon) => compact('route', 'match', 'label', 'icon');
-                $tabs = $isAdmin
-            ? [
-                $tab('admin.dashboard', 'admin.dashboard', 'Ringkasan', $groups['Admin'][0][3]),
-                $tab('admin.users.index', 'admin.users.*', 'Pengguna', $groups['Admin'][1][3]),
-                $tab('admin.payments.index', 'admin.payments.*', 'Pembayaran', $groups['Admin'][2][3]),
-            ]
+            $tabs = $isAdmin
+                ? [
+                    $tab('admin.dashboard', 'admin.dashboard', 'Ringkasan', $iconOf('admin.dashboard')),
+                    $tab('admin.users.index', 'admin.users.*', 'Pengguna', $iconOf('admin.users.index')),
+                    $tab('admin.payments.index', 'admin.payments.*', 'Pembayaran', $iconOf('admin.payments.index')),
+                ]
                 : [
-                    $tab('dashboard', 'dashboard', 'Beranda', $userGroups['Utama'][0][3]),
-                    $tab('transactions.index', 'transactions.*', 'Transaksi', $userGroups['Utama'][1][3]),
+                    $tab('dashboard', 'dashboard', 'Beranda', $iconOf('dashboard')),
+                    $tab('transactions.index', 'transactions.*', 'Transaksi', $iconOf('transactions.index')),
                     null,
-                    $tab('checkup', 'checkup', 'Check-up', $userGroups['Analisis'][0][3]),
+                    $tab('checkup', 'checkup', 'Check-up', $iconOf('checkup')),
                 ];
         @endphp
-            <div class="mx-auto grid max-w-lg {{ $isAdmin ? 'grid-cols-4' : 'grid-cols-5' }} items-end">            @foreach ($tabs as $t)
+        <div class="mx-auto grid max-w-lg {{ $isAdmin ? 'grid-cols-4' : 'grid-cols-5' }} items-end">
+            @foreach ($tabs as $t)
                 @if ($t === null)
                     <a href="{{ route('transactions.create') }}" class="-mt-5 flex flex-col items-center pb-2" aria-label="Catat transaksi">
                         <span class="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-600/40 ring-4 ring-white">
