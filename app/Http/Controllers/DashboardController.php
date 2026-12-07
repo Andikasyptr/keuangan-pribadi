@@ -1,44 +1,89 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
-use App\Services\FinancialCheckupService;
+use App\Http\Controllers\Controller;
+use App\Models\Payment;
+use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, FinancialCheckupService $checkup)
+    public function index(): View
     {
-        $request->validate(['month' => 'nullable|date_format:Y-m']);
-        $user  = $request->user();
-        $month = Carbon::createFromFormat('Y-m-d', ($request->month ?? now()->format('Y-m')) . '-01')->startOfMonth();
+        $now       = now();
+        $thisMonth = $now->copy()->startOfMonth();
+        $lastMonth = $thisMonth->copy()->subMonth();
+        $from      = $thisMonth->copy()->subMonths(11);
 
-        $sum = fn ($type, $m) => (float) $user->transactions()->forMonth($m)->where('type', $type)->sum('amount');
+        // Tanggal pembayaran: pakai paid_at bila kolomnya ada, jika tidak created_at
+        $dateCol = Schema::hasColumn('payments', 'paid_at') ? 'paid_at' : 'created_at';
 
-        $income  = $sum('income', $month);
-        $expense = $sum('expense', $month);
-        $savings = (float) $user->transactions()->forMonth($month)->where('type', 'expense')
-            ->whereHas('category', fn ($q) => $q->where('bucket', 'savings'))->sum('amount');
+        $growth = fn (float $cur, float $prev): ?float => $prev > 0 ? round(($cur - $prev) / $prev * 100, 1) : null;
 
-        $byCategory = $user->transactions()->forMonth($month)->where('type', 'expense')->with('category')->get()
-            ->groupBy('category_id')
-            ->map(fn ($g) => ['name' => $g->first()->category->name, 'color' => $g->first()->category->color, 'total' => $g->sum('amount')])
-            ->sortByDesc('total')->values();
+        // ---------- Pengguna ----------
+        $totalUsers = User::where('role', 'user')->count();
+        $adminCount = User::where('role', 'admin')->count();
+        $newThis    = User::where('role', 'user')->where('created_at', '>=', $thisMonth)->count();
+        $newLast    = User::where('role', 'user')->where('created_at', '>=', $lastMonth)->where('created_at', '<', $thisMonth)->count();
 
-        $trend = collect(range(5, 0))->map(function ($i) use ($month, $sum) {
-            $m = $month->copy()->subMonths($i);
-            return ['label' => $m->translatedFormat('M y'), 'income' => $sum('income', $m), 'expense' => $sum('expense', $m)];
-        });
+        // Status Pro dinilai lewat hasActivePlan() agar konsisten dengan aturan di model
+        $paidPlanUsers = User::where('role', 'user')->where('plan', '!=', 'free')->get();
+        $activePro     = $paidPlanUsers->filter(fn ($u) => $u->hasActivePlan());
+        $proActive     = $activePro->count();
+        $proExpired    = $paidPlanUsers->count() - $proActive;
+        $freeCount     = max($totalUsers - $proActive - $proExpired, 0);
+        $conversion    = $totalUsers > 0 ? round($proActive / $totalUsers * 100, 1) : 0;
 
-        return view('dashboard', [
-            'month' => $month, 'income' => $income, 'expense' => $expense, 'savings' => $savings,
-            'balance' => $income - $expense,
-            'byCategory' => $byCategory, 'trend' => $trend,
-            'recent' => $user->transactions()->with('category')->latest('transaction_date')->latest('id')->limit(6)->get(),
-            'goals' => $user->goals()->withSum('contributions as saved_amount', 'amount')->orderBy('target_date')->limit(3)->get(),
-            'checkup' => $checkup->analyze($user, $month),
-            'wallets' => app(\App\Services\WalletService::class)->balances($user),
+        $expiringSoon = $activePro
+            ->filter(fn ($u) => $u->plan_expires_at && $u->plan_expires_at->between($now, $now->copy()->addDays(7)))
+            ->sortBy('plan_expires_at')->values();
+
+        // ---------- Pendapatan ----------
+        $totalRevenue = (float) Payment::where('status', 'paid')->sum('amount');
+        $paidCount    = Payment::where('status', 'paid')->count();
+        $payingUsers  = Payment::where('status', 'paid')->distinct()->count('user_id');
+
+        $revenueByMonth = Payment::where('status', 'paid')->where($dateCol, '>=', $from)
+            ->get(['amount', $dateCol])
+            ->groupBy(fn ($p) => Carbon::parse($p->{$dateCol})->format('Y-m'))
+            ->map(fn ($g) => (float) $g->sum('amount'));
+
+        $signupsByMonth = User::where('role', 'user')->where('created_at', '>=', $from)
+            ->pluck('created_at')
+            ->groupBy(fn ($d) => Carbon::parse($d)->format('Y-m'))
+            ->map->count();
+
+        $months = collect(range(11, 0))->map(fn ($i) => $thisMonth->copy()->subMonths($i));
+        $series = [
+            'labels'  => $months->map(fn ($m) => $m->translatedFormat('M y'))->all(),
+            'revenue' => $months->map(fn ($m) => (float) ($revenueByMonth[$m->format('Y-m')] ?? 0))->all(),
+            'signups' => $months->map(fn ($m) => (int) ($signupsByMonth[$m->format('Y-m')] ?? 0))->all(),
+        ];
+
+        $revThis = $series['revenue'][11];
+        $revLast = $series['revenue'][10];
+
+        // ---------- Status pembayaran ----------
+        $byStatus = Payment::selectRaw('status, COUNT(*) as c, SUM(amount) as total')
+            ->groupBy('status')->get()->keyBy('status');
+
+        // ---------- Daftar terbaru ----------
+        $recentPayments = Payment::latest()->limit(8)->get();
+        $payUsers = User::whereIn('id', $recentPayments->pluck('user_id')->filter()->unique())->get()->keyBy('id');
+        $recentUsers = User::where('role', 'user')->latest()->limit(6)->get();
+
+        return view('admin.dashboard', [
+            'totalUsers' => $totalUsers, 'adminCount' => $adminCount,
+            'newThis' => $newThis, 'newLast' => $newLast, 'newGrowth' => $growth($newThis, $newLast),
+            'proActive' => $proActive, 'proExpired' => $proExpired, 'freeCount' => $freeCount, 'conversion' => $conversion,
+            'expiringSoon' => $expiringSoon,
+            'totalRevenue' => $totalRevenue, 'paidCount' => $paidCount, 'payingUsers' => $payingUsers,
+            'revThis' => $revThis, 'revLast' => $revLast, 'revGrowth' => $growth($revThis, $revLast),
+            'series' => $series, 'byStatus' => $byStatus,
+            'recentPayments' => $recentPayments, 'payUsers' => $payUsers, 'recentUsers' => $recentUsers,
         ]);
     }
 }

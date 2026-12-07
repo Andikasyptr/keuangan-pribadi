@@ -43,6 +43,9 @@ Route::middleware('auth')->group(function () {
 
 // Area admin: hanya untuk user dengan role admin
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    // Dashboard monitoring: jumlah pengguna, pendapatan, pembayaran masuk
+    Route::get('dashboard', [Admin\DashboardController::class, 'index'])->name('dashboard');
+
     Route::get('users', [Admin\UserController::class, 'index'])->name('users.index');
     Route::get('users/{user}', [Admin\UserController::class, 'show'])->name('users.show');
     Route::patch('users/{user}', [Admin\UserController::class, 'update'])->name('users.update');
