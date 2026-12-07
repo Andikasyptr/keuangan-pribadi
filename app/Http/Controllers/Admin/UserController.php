@@ -75,21 +75,13 @@ class UserController extends Controller
             ));
 
             return back()->with('success', "{$statusMessage} Email konfirmasi telah dikirim ke {$user->email}.");
-        // // } catch (\Throwable $e) {
-        // //     Log::error('Gagal mengirim email aktivasi Pro: ' . $e->getMessage(), [
-        // //         'user_id' => $user->id,
-        // //         'email'   => $user->email,
-        // //     ]);
-
-        //     return back()->with('success', "{$statusMessage} Namun email notifikasi gagal dikirim (cek konfigurasi MAIL di server).");
-        // }
         } catch (\Throwable $e) {
             Log::error('Gagal mengirim email aktivasi Pro: ' . $e->getMessage(), [
                 'user_id' => $user->id,
                 'email'   => $user->email,
             ]);
 
-            return back()->with('success', "{$statusMessage} Gagal kirim email: " . $e->getMessage());
+            return back()->with('success', "{$statusMessage} Namun email notifikasi gagal dikirim (cek konfigurasi MAIL di server).");
         }
     }
 
