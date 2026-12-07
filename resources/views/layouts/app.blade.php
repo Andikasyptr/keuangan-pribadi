@@ -10,7 +10,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 @php
-    $groups = [
+    $userGroups = [
         'Utama' => [
             ['dashboard', 'dashboard', 'Dashboard', 'M2.25 12l8.954-8.955a1.126 1.126 0 011.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25'],
             ['transactions.index', 'transactions.*', 'Transaksi', 'M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5'],
@@ -26,13 +26,21 @@
             ['reports.index', 'reports.*', 'Laporan', 'M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941'],
         ],
     ];
-    $user = auth()->user();
-    if ($user->isAdmin()) {
-        $groups['Admin'] = [
-            ['admin.users.index', 'admin.users.*', 'Pengguna', 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z'],
-            ['admin.payments.index', 'admin.payments.*', 'Pembayaran', 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z'],
+
+    $user    = auth()->user();
+    $isAdmin = $user->isAdmin();
+
+    $groups = $userGroups;
+    if ($isAdmin) {
+        // Admin hanya melihat menu Pengguna & Pembayaran
+        $groups = [
+            'Admin' => [
+                ['admin.users.index', 'admin.users.*', 'Pengguna', 'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z'],
+                ['admin.payments.index', 'admin.payments.*', 'Pembayaran', 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z'],
+            ],
         ];
     }
+
     $initials = collect(explode(' ', trim($user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
     $plus = 'M12 4.5v15m7.5-7.5h-15';
 
@@ -42,7 +50,7 @@
     $lockIcon = 'M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z';
 
     // ---- Label paket di bawah nama: [teks, kelas sidebar (gelap), kelas dropdown (terang)] ----
-    if ($user->isAdmin()) {
+    if ($isAdmin) {
         $planBadge = ['Admin', 'bg-amber-500/20 text-amber-300', 'bg-amber-100 text-amber-700'];
     } elseif ($isPro) {
         $planBadge = ['Pro', 'bg-indigo-500/20 text-indigo-300', 'bg-indigo-100 text-indigo-700'];
@@ -91,16 +99,18 @@
                 </div>
             @endforeach
 
-            <a href="{{ route('transactions.create') }}" class="mx-1 flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-600 py-2.5 text-sm font-medium text-slate-300 transition hover:border-indigo-400 hover:text-white">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $plus }}"/></svg>
-                Catat Transaksi
-            </a>
-
-            @unless ($isPro)
-                <a href="{{ route('plan.upgrade') }}" @click="open = false" class="mx-1 block rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 p-4 text-slate-900 shadow-lg transition hover:brightness-105">
-                    <p class="text-sm font-bold">Upgrade ke Pro</p>
-                    <p class="mt-0.5 text-xs text-slate-800/80">Buka kategori, Check-up & Laporan.</p>
+            @unless ($isAdmin)
+                <a href="{{ route('transactions.create') }}" class="mx-1 flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-600 py-2.5 text-sm font-medium text-slate-300 transition hover:border-indigo-400 hover:text-white">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $plus }}"/></svg>
+                    Catat Transaksi
                 </a>
+
+                @unless ($isPro)
+                    <a href="{{ route('plan.upgrade') }}" @click="open = false" class="mx-1 block rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 p-4 text-slate-900 shadow-lg transition hover:brightness-105">
+                        <p class="text-sm font-bold">Upgrade ke Pro</p>
+                        <p class="mt-0.5 text-xs text-slate-800/80">Buka kategori, Check-up & Laporan.</p>
+                    </a>
+                @endunless
             @endunless
         </nav>
 
@@ -135,16 +145,18 @@
             </div>
 
             <div class="ml-auto flex items-center gap-2">
-                @unless ($isPro)
-                    <a href="{{ route('plan.upgrade') }}" class="hidden items-center gap-1.5 rounded-lg bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-200 sm:inline-flex">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $lockIcon }}"/></svg>
-                        Upgrade Pro
+                @unless ($isAdmin)
+                    @unless ($isPro)
+                        <a href="{{ route('plan.upgrade') }}" class="hidden items-center gap-1.5 rounded-lg bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-200 sm:inline-flex">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $lockIcon }}"/></svg>
+                            Upgrade Pro
+                        </a>
+                    @endunless
+                    <a href="{{ route('transactions.create') }}" class="hidden items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 sm:inline-flex">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $plus }}"/></svg>
+                        Catat Transaksi
                     </a>
                 @endunless
-                <a href="{{ route('transactions.create') }}" class="hidden items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 sm:inline-flex">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $plus }}"/></svg>
-                    Catat Transaksi
-                </a>
                 {{-- Dropdown profil --}}
                 <div class="relative" x-data="{ menu: false }" @click.outside="menu = false">
                     <button @click="menu = !menu" class="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold text-indigo-700 hover:bg-indigo-200" aria-label="Akun">{{ $initials }}</button>
@@ -180,16 +192,21 @@
 
     {{-- ============ NAVIGASI BAWAH (MOBILE) ============ --}}
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <div class="mx-auto grid max-w-lg grid-cols-5 items-end">
-            @php
-                $tab = fn ($route, $match, $label, $icon) => compact('route', 'match', 'label', 'icon');
-                $tabs = [
-                    $tab('dashboard', 'dashboard', 'Beranda', $groups['Utama'][0][3]),
-                    $tab('transactions.index', 'transactions.*', 'Transaksi', $groups['Utama'][1][3]),
+        @php
+            $tab = fn ($route, $match, $label, $icon) => compact('route', 'match', 'label', 'icon');
+            $tabs = $isAdmin
+                ? [
+                    $tab('admin.users.index', 'admin.users.*', 'Pengguna', $groups['Admin'][0][3]),
+                    $tab('admin.payments.index', 'admin.payments.*', 'Pembayaran', $groups['Admin'][1][3]),
+                ]
+                : [
+                    $tab('dashboard', 'dashboard', 'Beranda', $userGroups['Utama'][0][3]),
+                    $tab('transactions.index', 'transactions.*', 'Transaksi', $userGroups['Utama'][1][3]),
                     null,
-                    $tab('checkup', 'checkup', 'Check-up', $groups['Analisis'][0][3]),
+                    $tab('checkup', 'checkup', 'Check-up', $userGroups['Analisis'][0][3]),
                 ];
-            @endphp
+        @endphp
+        <div class="mx-auto grid max-w-lg {{ $isAdmin ? 'grid-cols-3' : 'grid-cols-5' }} items-end">
             @foreach ($tabs as $t)
                 @if ($t === null)
                     <a href="{{ route('transactions.create') }}" class="-mt-5 flex flex-col items-center pb-2" aria-label="Catat transaksi">
