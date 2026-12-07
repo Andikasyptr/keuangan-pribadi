@@ -5,14 +5,21 @@ use App\Http\Controllers\{BudgetController, CategoryController, CheckupControlle
 use App\Http\Controllers\{TransferController, WalletController};
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\ReportController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
 Route::middleware('auth')->group(function () {
 
-    // ===== Semua user (free & pro) =====
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    // ===== Semua user (free & pro) — admin otomatis diarahkan ke admin.dashboard =====
+    Route::get('/dashboard', function (Request $request) {
+        if ($request->user()?->role === 'admin') {
+            return redirect()->route('admin.dashboard');
+        }
+
+        return app(DashboardController::class)->index($request);
+    })->name('dashboard');
 
     Route::resource('transactions', TransactionController::class)->except('show');
 
