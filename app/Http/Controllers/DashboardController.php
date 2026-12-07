@@ -3,22 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Services\FinancialCheckupService;
-use App\Services\WalletService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, FinancialCheckupService $checkup, WalletService $walletService)
+    public function index(Request $request, FinancialCheckupService $checkup)
     {
-        $user = $request->user();
-
-        // Admin punya dashboard sendiri
-        if ($user->isAdmin()) {
-            return redirect()->route('admin.dashboard');
-        }
-
         $request->validate(['month' => 'nullable|date_format:Y-m']);
+        $user  = $request->user();
         $month = Carbon::createFromFormat('Y-m-d', ($request->month ?? now()->format('Y-m')) . '-01')->startOfMonth();
 
         $sum = fn ($type, $m) => (float) $user->transactions()->forMonth($m)->where('type', $type)->sum('amount');
@@ -45,7 +38,7 @@ class DashboardController extends Controller
             'recent' => $user->transactions()->with('category')->latest('transaction_date')->latest('id')->limit(6)->get(),
             'goals' => $user->goals()->withSum('contributions as saved_amount', 'amount')->orderBy('target_date')->limit(3)->get(),
             'checkup' => $checkup->analyze($user, $month),
-            'wallets' => $walletService->balances($user),
+            'wallets' => app(\App\Services\WalletService::class)->balances($user),
         ]);
     }
 }
