@@ -18,7 +18,7 @@ Route::middleware('auth')->group(function () {
             return redirect()->route('admin.dashboard');
         }
 
-        return app(DashboardController::class)->index($request);
+        return app()->call([DashboardController::class, 'index']);
     })->name('dashboard');
 
     Route::resource('transactions', TransactionController::class)->except('show');
