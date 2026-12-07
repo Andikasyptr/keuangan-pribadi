@@ -16,10 +16,16 @@ class UserController extends Controller
 {
     public function index(Request $request): View
     {
+        $search = trim((string) $request->query('q', ''));
+
         $users = User::query()
-            ->when($request->q, fn ($q, $s) => $q->where(
-                fn ($w) => $w->where('name', 'like', "%{$s}%")->orWhere('email', 'like', "%{$s}%")
-            ))
+            ->when($search !== '', function ($q) use ($search) {
+                $keyword = '%' . mb_strtolower($search) . '%';
+                $q->where(function ($w) use ($keyword) {
+                    $w->whereRaw('LOWER(name) LIKE ?', [$keyword])
+                      ->orWhereRaw('LOWER(email) LIKE ?', [$keyword]);
+                });
+            })
             ->withCount('subscriptions')
             ->withSum(['payments as paid_total' => fn ($q) => $q->where('status', 'paid')], 'amount')
             ->latest()
