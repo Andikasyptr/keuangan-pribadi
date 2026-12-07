@@ -3,6 +3,9 @@
 use App\Http\Controllers\{BudgetController, CategoryController, CheckupController, DashboardController, GoalController, ProfileController, TransactionController};
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\{TransferController, WalletController};
+use App\Http\Controllers\ReportController;
+
+
 
 
 
@@ -29,6 +32,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('wallets', WalletController::class)->only(['index', 'store', 'update', 'destroy']);
 Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
 Route::delete('transfers/{transfer}', [TransferController::class, 'destroy'])->name('transfers.destroy');
+
+Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 });
 
 require __DIR__ . '/auth.php';
