@@ -1,51 +1,44 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admin;
 
-use App\Services\FinancialCheckupService;
-use App\Services\WalletService;
-use Carbon\Carbon;
+use App\Http\Controllers\Controller;
+use App\Models\Payment;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, FinancialCheckupService $checkup, WalletService $walletService)
+    public function index(Request $request)
     {
-        $user = $request->user();
+        $totalUsers = User::where('role', '!=', 'admin')->count();
+        $proUsers = User::where('plan', 'pro')->count();
+        $freeUsers = $totalUsers - $proUsers;
 
-        // Admin punya dashboard sendiri
-        if ($user->isAdmin()) {
-            return redirect()->route('admin.dashboard');
-        }
+        $totalRevenue = Payment::where('status', 'paid')->sum('amount');
+        $monthlyRevenue = Payment::where('status', 'paid')
+            ->whereMonth('created_at', now()->month)
+            ->whereYear('created_at', now()->year)
+            ->sum('amount');
 
-        $request->validate(['month' => 'nullable|date_format:Y-m']);
-        $month = Carbon::createFromFormat('Y-m-d', ($request->month ?? now()->format('Y-m')) . '-01')->startOfMonth();
+        $recentPayments = Payment::with('user')
+            ->latest()
+            ->limit(10)
+            ->get();
 
-        $sum = fn ($type, $m) => (float) $user->transactions()->forMonth($m)->where('type', $type)->sum('amount');
+        $recentUsers = User::where('role', '!=', 'admin')
+            ->latest()
+            ->limit(5)
+            ->get();
 
-        $income  = $sum('income', $month);
-        $expense = $sum('expense', $month);
-        $savings = (float) $user->transactions()->forMonth($month)->where('type', 'expense')
-            ->whereHas('category', fn ($q) => $q->where('bucket', 'savings'))->sum('amount');
-
-        $byCategory = $user->transactions()->forMonth($month)->where('type', 'expense')->with('category')->get()
-            ->groupBy('category_id')
-            ->map(fn ($g) => ['name' => $g->first()->category->name, 'color' => $g->first()->category->color, 'total' => $g->sum('amount')])
-            ->sortByDesc('total')->values();
-
-        $trend = collect(range(5, 0))->map(function ($i) use ($month, $sum) {
-            $m = $month->copy()->subMonths($i);
-            return ['label' => $m->translatedFormat('M y'), 'income' => $sum('income', $m), 'expense' => $sum('expense', $m)];
-        });
-
-        return view('dashboard', [
-            'month' => $month, 'income' => $income, 'expense' => $expense, 'savings' => $savings,
-            'balance' => $income - $expense,
-            'byCategory' => $byCategory, 'trend' => $trend,
-            'recent' => $user->transactions()->with('category')->latest('transaction_date')->latest('id')->limit(6)->get(),
-            'goals' => $user->goals()->withSum('contributions as saved_amount', 'amount')->orderBy('target_date')->limit(3)->get(),
-            'checkup' => $checkup->analyze($user, $month),
-            'wallets' => $walletService->balances($user),
+        return view('admin.dashboard', [
+            'totalUsers' => $totalUsers,
+            'proUsers' => $proUsers,
+            'freeUsers' => $freeUsers,
+            'totalRevenue' => $totalRevenue,
+            'monthlyRevenue' => $monthlyRevenue,
+            'recentPayments' => $recentPayments,
+            'recentUsers' => $recentUsers,
         ]);
     }
 }
