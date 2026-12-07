@@ -50,6 +50,7 @@ class GoalController extends Controller
                 'user_id' => $user->id, 'category_id' => $category->id, 'type' => 'expense',
                 'amount' => $data['amount'], 'transaction_date' => $data['contributed_at'],
                 'description' => 'Setoran target: ' . $goal->name, 'payment_method' => 'Transfer',
+                'wallet_id' => app(\App\Services\WalletService::class)->defaultWallet($user)->id,
             ]);
         });
 

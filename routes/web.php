@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\{BudgetController, CategoryController, CheckupController, DashboardController, GoalController, ProfileController, TransactionController};
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\{TransferController, WalletController};
+
+
 
 Route::get('/', fn () => redirect()->route('dashboard'));
 
@@ -22,6 +25,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::resource('wallets', WalletController::class)->only(['index', 'store', 'update', 'destroy']);
+Route::post('transfers', [TransferController::class, 'store'])->name('transfers.store');
+Route::delete('transfers/{transfer}', [TransferController::class, 'destroy'])->name('transfers.destroy');
 });
 
 require __DIR__ . '/auth.php';

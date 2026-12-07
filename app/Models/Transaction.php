@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Transaction extends Model
 {
-    protected $fillable = ['user_id', 'category_id', 'type', 'amount', 'transaction_date', 'description', 'payment_method'];
+    protected $fillable = ['user_id', 'wallet_id', 'category_id', 'type', 'amount', 'transaction_date', 'description', 'payment_method'];
+
+    public function wallet() { return $this->belongsTo(Wallet::class); }
 
     protected $casts = ['transaction_date' => 'date', 'amount' => 'float'];
 

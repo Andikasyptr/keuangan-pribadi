@@ -38,6 +38,7 @@ class DashboardController extends Controller
             'recent' => $user->transactions()->with('category')->latest('transaction_date')->latest('id')->limit(6)->get(),
             'goals' => $user->goals()->withSum('contributions as saved_amount', 'amount')->orderBy('target_date')->limit(3)->get(),
             'checkup' => $checkup->analyze($user, $month),
+            'wallets' => app(\App\Services\WalletService::class)->balances($user),
         ]);
     }
 }

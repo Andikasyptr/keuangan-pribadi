@@ -12,6 +12,10 @@
             <option value="">Semua kategori</option>
             @foreach ($categories as $c)<option value="{{ $c->id }}" @selected(request('category_id') == $c->id)>{{ $c->name }}</option>@endforeach
         </select>
+            <select name="wallet_id" class="rounded-lg border-slate-300 text-sm">
+        <option value="">Semua kantong</option>
+        @foreach ($wallets as $w)<option value="{{ $w->id }}" @selected(request('wallet_id') == $w->id)>{{ $w->name }}</option>@endforeach
+    </select>
         <button class="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white">Filter</button>
     </form>
 
@@ -31,6 +35,7 @@
                         <p class="truncate text-xs text-slate-400">
                             {{ $t->transaction_date->translatedFormat('d M Y') }} · {{ $t->category->name }}
                             @if ($t->category->bucket) · {{ \App\Models\Category::BUCKETS[$t->category->bucket] }} @endif
+                           @if ($t->wallet) · {{ $t->wallet->name }} @endif
                             @if ($t->payment_method) · {{ $t->payment_method }} @endif
                         </p>
                     </div>

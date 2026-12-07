@@ -45,6 +45,7 @@ class Category extends Model
             ['Investasi', 'expense', 'savings', '#2563eb'],
 
             ['Cicilan & Utang', 'expense', 'debt', '#64748b'],
+            ['Biaya Admin & Bank', 'expense', 'needs', '#94a3b8'],
         ];
 
         foreach ($rows as [$name, $type, $bucket, $color]) {

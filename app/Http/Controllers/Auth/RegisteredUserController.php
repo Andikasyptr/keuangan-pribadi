@@ -13,6 +13,7 @@ use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
+
 class RegisteredUserController extends Controller
 {
     /**
@@ -44,6 +45,7 @@ class RegisteredUserController extends Controller
         ]);
 
         \App\Models\Category::seedDefaults($user);
+        \App\Models\Wallet::seedDefaults($user);
 
         event(new Registered($user));
 

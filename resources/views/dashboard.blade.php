@@ -14,6 +14,22 @@
         <x-stat-card label="Sisa Kas" :value="rupiah($balance)" :tone="$balance >= 0 ? 'slate' : 'rose'" />
     </div>
 
+    <div class="mt-5 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <div class="mb-2 flex items-center justify-between">
+        <h2 class="text-sm font-semibold">Saldo Kantong</h2>
+        <a href="{{ route('wallets.index') }}" class="text-xs text-indigo-600">Kelola</a>
+    </div>
+    <p class="text-2xl font-bold">{{ rupiah($wallets->sum('balance')) }}</p>
+    <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        @foreach ($wallets as $w)
+            <div class="rounded-lg bg-slate-50 p-3">
+                <p class="flex items-center gap-1.5 text-xs text-slate-500"><span class="h-2 w-2 rounded-full" style="background: {{ $w->color }}"></span>{{ $w->name }}</p>
+                <p class="mt-0.5 truncate text-sm font-semibold {{ $w->balance < 0 ? 'text-rose-600' : '' }}">{{ rupiah($w->balance) }}</p>
+            </div>
+        @endforeach
+    </div>
+</div>
+
     <div class="mt-5 grid gap-5 lg:grid-cols-3">
         {{-- Skor check-up --}}
         @php $tones = ['emerald' => 'text-emerald-600', 'amber' => 'text-amber-600', 'orange' => 'text-orange-600', 'rose' => 'text-rose-600', 'slate' => 'text-slate-500']; @endphp
@@ -84,6 +100,7 @@
                 @endforelse
             </div>
         </div>
+        
     </div>
 
     @push('scripts')
